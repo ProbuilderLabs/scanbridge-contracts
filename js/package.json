@@ -1,0 +1,42 @@
+{
+  "name": "@probuilderlabs/scanbridge-contracts",
+  "version": "0.1.0",
+  "description": "TypeScript clients and deployed addresses for the ScanBridge contracts",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ProbuilderLabs/scanbridge-contracts.git",
+    "directory": "js"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./registry": {
+      "types": "./dist/generated/registry/index.d.ts",
+      "default": "./dist/generated/registry/index.js"
+    },
+    "./cases": {
+      "types": "./dist/generated/cases/index.d.ts",
+      "default": "./dist/generated/cases/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc",
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "peerDependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "devDependencies": {
+    "@stellar/stellar-sdk": "^17.5.0",
+    "typescript": "^7.0.2"
+  },
+  "packageManager": "pnpm@10.26.2",
+  "engines": {
+    "node": ">=20"
+  }
+}

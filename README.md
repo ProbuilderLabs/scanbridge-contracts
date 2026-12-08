@@ -47,6 +47,37 @@ treasury are a single deployer key; mainnet will use a multisig.
 
 Contract IDs are always read from [`deployments/`](deployments), never copied by hand.
 
+## TypeScript package
+
+[`js/`](js) is the npm package `@probuilderlabs/scanbridge-contracts`: typed
+clients for both contracts and the deployed addresses, for the backend and
+frontend to depend on.
+
+```ts
+import { CasesClient, deployments } from "@probuilderlabs/scanbridge-contracts";
+import { CasesError } from "@probuilderlabs/scanbridge-contracts/cases";
+
+const cases = new CasesClient({
+  contractId: deployments.testnet.cases,
+  networkPassphrase: "Test SDF Network ; September 2015",
+  rpcUrl: "https://soroban-testnet.stellar.org",
+});
+```
+
+The clients in `js/src/generated` come from the release WASM through the
+binding generator in `@stellar/stellar-sdk`, and the addresses from
+`deployments/`. After changing a contract or deploying, regenerate them:
+
+```bash
+stellar contract build
+pnpm --dir js install
+./scripts/bindings.sh
+pnpm --dir js build && pnpm --dir js test
+```
+
+CI fails if the committed files are out of date. A breaking contract change
+means a major version of the package.
+
 To try a full case on testnet, `ADMIN_IDENTITY=<deployer identity>
 ./scripts/seed-testnet.sh` creates a facility, a reader and a router agent as
 stellar CLI identities, grants the router and verifier roles, registers and
