@@ -7,15 +7,16 @@ use stellar_contract_utils::{
     pausable::{self, Pausable},
     upgradeable::{self, Upgradeable},
 };
-use stellar_macros::when_not_paused;
+use stellar_macros::{only_role, when_not_paused};
 
 use crate::{
     admin::{require_admin, CasesError},
-    events::{CaseCancelled, CaseOpened},
+    events::{CaseCancelled, CaseClaimed, CaseOffered, CaseOpened},
     registry::RegistryClient,
     storage::{
-        case_count, extend_instance, next_case_id, read_case, read_config, validate_config,
-        validate_fee, validate_price, validate_window, write_case, write_config, Case, Config,
+        case_count, extend_instance, next_case_id, read_case, read_config, read_offer,
+        remove_offer, validate_config, validate_fee, validate_price, validate_window, write_case,
+        write_config, write_offer, Case, Config, Offer, MAX_OFFER,
     },
 };
 
@@ -29,6 +30,12 @@ fn existing_case(e: &Env, id: u64) -> Case {
 fn require_status(e: &Env, case: &Case, status: CaseStatus) {
     if case.status != status {
         panic_with_error!(e, CasesError::WrongStatus);
+    }
+}
+
+fn require_not_past(e: &Env, deadline: u64) {
+    if e.ledger().timestamp() > deadline {
+        panic_with_error!(e, CasesError::DeadlinePassed);
     }
 }
 
@@ -169,6 +176,78 @@ impl Cases {
             refund: case.price,
         }
         .publish(e);
+    }
+
+    /// The router shortlists readers for an open case. Until `until` only
+    /// they can claim it, which gives the best matches first refusal
+    /// without letting a case go unread.
+    #[only_role(router, "router")]
+    pub fn offer(e: &Env, router: Address, case_id: u64, readers: Vec<Address>, until: u64) {
+        let case = existing_case(e, case_id);
+        require_status(e, &case, CaseStatus::Open);
+        let now = e.ledger().timestamp();
+        if readers.is_empty() || readers.len() > MAX_OFFER || until <= now || until > case.deadline
+        {
+            panic_with_error!(e, CasesError::InvalidOffer);
+        }
+        write_offer(
+            e,
+            case_id,
+            &Offer {
+                readers: readers.clone(),
+                until,
+            },
+        );
+        CaseOffered {
+            case_id,
+            readers,
+            until,
+        }
+        .publish(e);
+    }
+
+    /// A reader takes the case. They must be eligible for its modality and
+    /// jurisdiction right now, and on the shortlist while one is live. The
+    /// report clock starts here.
+    #[when_not_paused]
+    pub fn claim(e: &Env, reader: Address, case_id: u64) {
+        reader.require_auth();
+        let mut case = existing_case(e, case_id);
+        require_status(e, &case, CaseStatus::Open);
+        require_not_past(e, case.deadline);
+        if reader == case.facility {
+            panic_with_error!(e, CasesError::ConflictOfInterest);
+        }
+        let config = read_config(e);
+        if !RegistryClient::new(e, &config.registry).is_eligible(
+            &reader,
+            &case.modality,
+            &case.jurisdiction,
+        ) {
+            panic_with_error!(e, CasesError::NotEligible);
+        }
+        let now = e.ledger().timestamp();
+        if let Some(offer) = read_offer(e, case_id) {
+            if now < offer.until && !offer.readers.contains(&reader) {
+                panic_with_error!(e, CasesError::NotOffered);
+            }
+            remove_offer(e, case_id);
+        }
+
+        case.status = CaseStatus::Claimed;
+        case.reader = Some(reader.clone());
+        case.deadline = now + case.report_window;
+        write_case(e, case_id, &case);
+        CaseClaimed {
+            case_id,
+            reader,
+            report_by: case.deadline,
+        }
+        .publish(e);
+    }
+
+    pub fn get_offer(e: &Env, case_id: u64) -> Option<Offer> {
+        read_offer(e, case_id)
     }
 
     pub fn get_case(e: &Env, case_id: u64) -> Option<Case> {

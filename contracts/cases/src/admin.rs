@@ -13,6 +13,11 @@ pub enum CasesError {
     InvalidModality = 6,
     CaseNotFound = 7,
     WrongStatus = 8,
+    DeadlinePassed = 9,
+    NotEligible = 10,
+    NotOffered = 11,
+    ConflictOfInterest = 12,
+    InvalidOffer = 13,
 }
 
 /// Requires `caller` to be the access control admin and to have signed.

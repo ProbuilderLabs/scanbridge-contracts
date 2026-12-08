@@ -1,5 +1,5 @@
 use scanbridge_shared::{CaseStatus, Urgency};
-use soroban_sdk::{contracttype, panic_with_error, Address, BytesN, Env, Symbol};
+use soroban_sdk::{contracttype, panic_with_error, Address, BytesN, Env, Symbol, Vec};
 
 use crate::admin::CasesError;
 
@@ -8,6 +8,9 @@ pub const MAX_FEE_BPS: u32 = 2_000;
 
 pub const HOUR: u64 = 3_600;
 pub const DAY: u64 = 24 * HOUR;
+/// Most readers the router can offer one case to at once.
+pub const MAX_OFFER: u32 = 10;
+
 /// Bounds for every time window on a case (claim, report, review). Long
 /// enough for a slow routine read, short enough that funds never sit in
 /// escrow for months.
@@ -66,11 +69,21 @@ pub struct Case {
     pub opened_at: u64,
 }
 
+/// The router's shortlist for a case. Until `until`, only these readers can
+/// claim it; after that any eligible reader can.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Offer {
+    pub readers: Vec<Address>,
+    pub until: u64,
+}
+
 #[contracttype]
 enum DataKey {
     Config,
     NextId,
     Case(u64),
+    Offer(u64),
 }
 
 pub fn validate_fee(e: &Env, fee_bps: u32) {
@@ -142,4 +155,20 @@ pub fn extend_instance(e: &Env) {
     e.storage()
         .instance()
         .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
+}
+
+pub fn read_offer(e: &Env, id: u64) -> Option<Offer> {
+    e.storage().persistent().get(&DataKey::Offer(id))
+}
+
+pub fn write_offer(e: &Env, id: u64, offer: &Offer) {
+    let key = DataKey::Offer(id);
+    e.storage().persistent().set(&key, offer);
+    e.storage()
+        .persistent()
+        .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+}
+
+pub fn remove_offer(e: &Env, id: u64) {
+    e.storage().persistent().remove(&DataKey::Offer(id));
 }

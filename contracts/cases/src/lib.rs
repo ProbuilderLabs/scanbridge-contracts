@@ -9,7 +9,7 @@ mod storage;
 
 pub use admin::CasesError;
 pub use contract::{Cases, CasesClient};
-pub use storage::{Case, Config};
+pub use storage::{Case, Config, Offer};
 
 #[cfg(test)]
 mod test;

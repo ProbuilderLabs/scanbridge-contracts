@@ -1,5 +1,6 @@
 extern crate std;
 
+mod claim;
 mod config;
 mod open;
 
@@ -9,7 +10,7 @@ use soroban_sdk::{
     symbol_short,
     testutils::Address as _,
     token::{StellarAssetClient, TokenClient},
-    Address, BytesN, Env,
+    vec, Address, BytesN, Env,
 };
 
 use crate::{storage::DAY, Cases, CasesClient, Config};
@@ -64,6 +65,7 @@ pub struct World {
     pub registry: RegistryClient<'static>,
     pub token: TokenClient<'static>,
     pub admin: Address,
+    pub verifier: Address,
     pub facility: Address,
 }
 
@@ -104,6 +106,7 @@ pub fn world() -> World {
         registry,
         token,
         admin,
+        verifier,
         facility,
     }
 }
@@ -113,6 +116,37 @@ pub fn hash(e: &Env, n: u8) -> BytesN<32> {
 }
 
 impl World {
+    /// A reader verified for X-ray and ECG in NG and taking cases.
+    pub fn new_reader(&self) -> Address {
+        let reader = Address::generate(&self.e);
+        self.registry
+            .register_reader(&reader, &hash(&self.e, 1), &hash(&self.e, 2));
+        self.registry.verify_reader(
+            &self.verifier,
+            &reader,
+            &(modality::XRAY | modality::ECG),
+            &vec![&self.e, symbol_short!("NG")],
+            &(self.e.ledger().timestamp() + 365 * DAY),
+            &hash(&self.e, 3),
+        );
+        self.registry.set_availability(&reader, &true);
+        reader
+    }
+
+    pub fn router(&self) -> Address {
+        let router = Address::generate(&self.e);
+        self.client.grant_role(&router, &role::ROUTER, &self.admin);
+        router
+    }
+
+    /// Opens a case and has a fresh reader claim it.
+    pub fn claimed(&self) -> (u64, Address) {
+        let id = self.open();
+        let reader = self.new_reader();
+        self.client.claim(&reader, &id);
+        (id, reader)
+    }
+
     /// Opens a routine NG X-ray case at `PRICE`, one day to claim and one
     /// day to report.
     pub fn open(&self) -> u64 {
