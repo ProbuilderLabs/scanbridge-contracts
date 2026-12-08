@@ -83,3 +83,24 @@ pub struct ClaimLapsed {
     pub reader: Address,
     pub claim_by: u64,
 }
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct CaseDisputed {
+    #[topic]
+    pub case_id: u64,
+    pub reason_hash: BytesN<32>,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DisputeResolved {
+    #[topic]
+    pub case_id: u64,
+    #[topic]
+    pub arbiter: Address,
+    pub reader_share_bps: u32,
+    pub reader_amount: i128,
+    pub facility_refund: i128,
+    pub fee: i128,
+}

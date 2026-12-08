@@ -12,8 +12,8 @@ use stellar_macros::{only_role, when_not_paused};
 use crate::{
     admin::{require_admin, CasesError},
     events::{
-        CaseCancelled, CaseClaimed, CaseExpired, CaseOffered, CaseOpened, CasePaid, ClaimLapsed,
-        ReportSubmitted,
+        CaseCancelled, CaseClaimed, CaseDisputed, CaseExpired, CaseOffered, CaseOpened, CasePaid,
+        ClaimLapsed, DisputeResolved, ReportSubmitted,
     },
     registry::RegistryClient,
     storage::{
@@ -374,6 +374,68 @@ impl Cases {
             case_id,
             reader,
             claim_by: case.deadline,
+        }
+        .publish(e);
+    }
+
+    /// The facility challenges a report inside the review window. Funds stay
+    /// in escrow until an arbiter rules. `reason_hash` points at the written
+    /// reason kept off chain.
+    pub fn dispute(e: &Env, case_id: u64, reason_hash: BytesN<32>) {
+        let mut case = existing_case(e, case_id);
+        case.facility.require_auth();
+        require_status(e, &case, CaseStatus::Reported);
+        require_not_past(e, case.deadline);
+        case.status = CaseStatus::Disputed;
+        case.deadline = 0;
+        write_case(e, case_id, &case);
+        CaseDisputed {
+            case_id,
+            reason_hash,
+        }
+        .publish(e);
+    }
+
+    /// An independent specialist rules on a dispute. `reader_share_bps` is
+    /// how much of the price the reader earned: 10_000 pays them in full,
+    /// 0 refunds the facility in full, anything between splits. The fee is
+    /// only taken on the reader's part.
+    #[only_role(arbiter, "arbiter")]
+    pub fn resolve(e: &Env, arbiter: Address, case_id: u64, reader_share_bps: u32) {
+        let mut case = existing_case(e, case_id);
+        require_status(e, &case, CaseStatus::Disputed);
+        let reader = case_reader(&case);
+        if arbiter == case.facility || arbiter == reader {
+            panic_with_error!(e, CasesError::ConflictOfInterest);
+        }
+        if reader_share_bps > BPS_DENOMINATOR {
+            panic_with_error!(e, CasesError::InvalidShare);
+        }
+
+        let config = read_config(e);
+        let earned = case.price * reader_share_bps as i128 / BPS_DENOMINATOR as i128;
+        let fee = fee_on(earned, case.fee_bps);
+        let reader_amount = earned - fee;
+        let facility_refund = case.price - earned;
+        pay(e, &config.token, &config.treasury, fee);
+        pay(e, &config.token, &reader, reader_amount);
+        pay(e, &config.token, &case.facility, facility_refund);
+
+        let (status, outcome) = match reader_share_bps {
+            0 => (CaseStatus::Refunded, Outcome::DisputeLost),
+            BPS_DENOMINATOR => (CaseStatus::Paid, Outcome::DisputeWon),
+            _ => (CaseStatus::Split, Outcome::DisputeWon),
+        };
+        case.status = status;
+        write_case(e, case_id, &case);
+        record(e, &config.registry, &reader, outcome);
+        DisputeResolved {
+            case_id,
+            arbiter,
+            reader_share_bps,
+            reader_amount,
+            facility_refund,
+            fee,
         }
         .publish(e);
     }

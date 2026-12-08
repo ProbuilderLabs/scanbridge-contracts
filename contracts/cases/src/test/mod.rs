@@ -2,6 +2,7 @@ extern crate std;
 
 mod claim;
 mod config;
+mod dispute;
 mod expiry;
 mod open;
 mod report;
@@ -148,6 +149,20 @@ impl World {
         let id = self.open();
         let reader = self.new_reader();
         self.client.claim(&reader, &id);
+        (id, reader)
+    }
+
+    pub fn arbiter(&self) -> Address {
+        let arbiter = Address::generate(&self.e);
+        self.client
+            .grant_role(&arbiter, &role::ARBITER, &self.admin);
+        arbiter
+    }
+
+    /// Opens, claims, reports and disputes a case.
+    pub fn disputed(&self) -> (u64, Address) {
+        let (id, reader) = self.reported();
+        self.client.dispute(&id, &hash(&self.e, 6));
         (id, reader)
     }
 
