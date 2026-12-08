@@ -6,6 +6,8 @@ pub const DAY_IN_LEDGERS: u32 = 17_280;
 pub const TTL_THRESHOLD: u32 = 30 * DAY_IN_LEDGERS;
 /// ...back up to 60 days.
 pub const TTL_EXTEND_TO: u32 = 60 * DAY_IN_LEDGERS;
+/// Upper bound on license jurisdictions per reader, to keep records small.
+pub const MAX_JURISDICTIONS: u32 = 8;
 
 #[contracttype]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

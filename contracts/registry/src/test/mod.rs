@@ -2,8 +2,10 @@ extern crate std;
 
 mod admin;
 mod readers;
+mod verification;
 
-use soroban_sdk::{testutils::Address as _, Address, BytesN, Env};
+use scanbridge_shared::{modality, role};
+use soroban_sdk::{symbol_short, testutils::Address as _, vec, Address, BytesN, Env};
 
 use crate::{Registry, RegistryClient};
 
@@ -32,6 +34,31 @@ impl Setup {
         let reader = Address::generate(&self.e);
         self.client
             .register_reader(&reader, &bytes(&self.e, 1), &bytes(&self.e, 2));
+        reader
+    }
+
+    /// Grants the verifier role to a new address and returns it.
+    pub fn new_verifier(&self) -> Address {
+        let verifier = Address::generate(&self.e);
+        self.client
+            .grant_role(&verifier, &role::VERIFIER, &self.admin);
+        verifier
+    }
+
+    /// Registers, verifies (X-ray and ECG in NG, valid for a year) and
+    /// switches on a reader.
+    pub fn active_reader(&self) -> Address {
+        let reader = self.new_reader();
+        let verifier = self.new_verifier();
+        self.client.verify_reader(
+            &verifier,
+            &reader,
+            &(modality::XRAY | modality::ECG),
+            &vec![&self.e, symbol_short!("NG")],
+            &(self.e.ledger().timestamp() + 365 * 24 * 3600),
+            &bytes(&self.e, 7),
+        );
+        self.client.set_availability(&reader, &true);
         reader
     }
 }

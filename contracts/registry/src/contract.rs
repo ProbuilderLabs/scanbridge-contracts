@@ -1,3 +1,4 @@
+use scanbridge_shared::modality;
 use soroban_sdk::{
     contract, contractimpl, panic_with_error, Address, BytesN, Env, String, Symbol, Vec,
 };
@@ -6,12 +7,15 @@ use stellar_contract_utils::{
     pausable::{self, Pausable},
     upgradeable::{self, Upgradeable},
 };
-use stellar_macros::when_not_paused;
+use stellar_macros::{only_role, when_not_paused};
 
 use crate::{
-    admin::{require_admin, RegistryError},
-    events::{ReaderAvailabilityChanged, ReaderKeyRotated, ReaderRegistered},
-    storage::{extend_instance, read_reader, write_reader, Reader, Status},
+    admin::{require_admin, require_verifier_or_admin, RegistryError},
+    events::{
+        ReaderAvailabilityChanged, ReaderKeyRotated, ReaderRegistered, ReaderSuspended,
+        ReaderVerified,
+    },
+    storage::{extend_instance, read_reader, write_reader, Reader, Status, MAX_JURISDICTIONS},
 };
 
 #[contract]
@@ -84,6 +88,73 @@ impl Registry {
         record.available = available;
         write_reader(e, &reader, &record);
         ReaderAvailabilityChanged { reader, available }.publish(e);
+    }
+
+    /// A verifier approves a reader after checking their credentials offchain.
+    /// Calling it again updates the record and reinstates a suspended reader.
+    #[when_not_paused]
+    #[only_role(verifier, "verifier")]
+    pub fn verify_reader(
+        e: &Env,
+        verifier: Address,
+        reader: Address,
+        modalities: u32,
+        jurisdictions: Vec<Symbol>,
+        license_expiry: u64,
+        credential_hash: BytesN<32>,
+    ) {
+        let mut record = existing_reader(e, &reader);
+        if !modality::is_valid_set(modalities) {
+            panic_with_error!(e, RegistryError::InvalidModalities);
+        }
+        if jurisdictions.is_empty() || jurisdictions.len() > MAX_JURISDICTIONS {
+            panic_with_error!(e, RegistryError::InvalidJurisdictions);
+        }
+        if license_expiry <= e.ledger().timestamp() {
+            panic_with_error!(e, RegistryError::LicenseExpired);
+        }
+        record.status = Status::Active;
+        record.modalities = modalities;
+        record.jurisdictions = jurisdictions;
+        record.license_expiry = license_expiry;
+        record.credential_hash = Some(credential_hash);
+        write_reader(e, &reader, &record);
+        ReaderVerified {
+            reader,
+            verifier,
+            modalities,
+            license_expiry,
+        }
+        .publish(e);
+    }
+
+    /// Takes a reader out of the pool. Works while paused, so bad actors can
+    /// always be stopped.
+    pub fn suspend_reader(e: &Env, caller: Address, reader: Address, reason: Symbol) {
+        require_verifier_or_admin(e, &caller);
+        let mut record = existing_reader(e, &reader);
+        record.status = Status::Suspended;
+        record.available = false;
+        write_reader(e, &reader, &record);
+        ReaderSuspended {
+            reader,
+            by: caller,
+            reason,
+        }
+        .publish(e);
+    }
+
+    /// Whether `reader` may take a case of `modality` in `jurisdiction` right now.
+    pub fn is_eligible(e: &Env, reader: Address, modality: u32, jurisdiction: Symbol) -> bool {
+        let Some(record) = read_reader(e, &reader) else {
+            return false;
+        };
+        record.status == Status::Active
+            && record.available
+            && record.license_expiry > e.ledger().timestamp()
+            && modality::is_single(modality)
+            && record.modalities & modality != 0
+            && record.jurisdictions.contains(&jurisdiction)
     }
 }
 
