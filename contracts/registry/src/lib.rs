@@ -1,13 +1,14 @@
-//! Registry of verified specialists, facilities and reputation.
-//!
-//! Milestone 0 ships the admin, pause and upgrade plumbing. Specialist and
-//! facility records arrive in milestone 1 (see PLAN section 6.2).
+//! Registry of verified specialists (readers), facilities and reputation.
 #![no_std]
 
 mod admin;
 mod contract;
+mod events;
+mod storage;
 
+pub use admin::RegistryError;
 pub use contract::{Registry, RegistryClient};
+pub use storage::{Reader, Status};
 
 #[cfg(test)]
 mod test;

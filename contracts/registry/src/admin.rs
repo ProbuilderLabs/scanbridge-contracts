@@ -6,6 +6,8 @@ use stellar_access::access_control::get_admin;
 #[repr(u32)]
 pub enum RegistryError {
     Unauthorized = 1,
+    AlreadyRegistered = 2,
+    NotRegistered = 3,
 }
 
 /// Requires `caller` to be the access control admin and to have signed.
