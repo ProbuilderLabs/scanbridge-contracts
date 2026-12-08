@@ -53,3 +53,34 @@ jobs:
           for f in target/wasm32v1-none/release/*.wasm; do
             echo "| $(basename "$f") | $(stat -c%s "$f") |" >> "$GITHUB_STEP_SUMMARY"
           done
+
+  e2e-local:
+    runs-on: ubuntu-latest
+    env:
+      # Pinned by digest so a new quickstart release cannot change CI on its own.
+      QUICKSTART: stellar/quickstart:latest@sha256:fcf2846f875e21226f3913dd0ef8baf8ab9db89047dc2c65b971837f4423e201
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start a local network
+        run: docker run -d --name stellar -p 8000:8000 "$QUICKSTART" --local
+
+      - name: Install Rust toolchain from rust-toolchain.toml
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          cache: false
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install Stellar CLI
+        uses: stellar/stellar-cli@v30.0.1
+
+      - name: Build WASM
+        run: stellar contract build
+
+      - name: Paid and cancelled case
+        run: ./scripts/e2e-local.sh
+
+      - name: Network logs
+        if: failure()
+        run: docker logs stellar 2>&1 | tail -200
