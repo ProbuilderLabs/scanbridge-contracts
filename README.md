@@ -64,8 +64,19 @@ make test     # unit tests
 make lint     # clippy, warnings are errors
 make build    # WASM into target/wasm32v1-none/release
 make budget   # CPU and memory per call, measured on the release WASM
+make e2e-local # a paid and a cancelled case on a local network
 make check    # everything CI runs
 ```
+
+`make e2e-local` needs a local network first:
+
+```bash
+docker run --rm -p 8000:8000 stellar/quickstart --local
+```
+
+It deploys both contracts with a test USDC, runs one case through to payout
+and cancels another, and checks every balance through RPC. CI runs it on each
+push.
 
 ## Versions
 

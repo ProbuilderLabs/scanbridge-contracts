@@ -77,8 +77,9 @@ if [ "$(view --id "$REGISTRY_ID" --source-account "$READER" -- get_reader --read
   invoke --id "$REGISTRY_ID" --source-account "$READER" -- register_reader \
     --reader "$READER_ADDR" --enc_pubkey "$zeros" --profile_hash "$zeros"
 fi
-if ! view --id "$REGISTRY_ID" --source-account "$READER" -- \
-  is_eligible --reader "$READER_ADDR" --modality 1 --jurisdiction "$JURISDICTION" | grep -q true; then
+eligible=$(view --id "$REGISTRY_ID" --source-account "$READER" -- \
+  is_eligible --reader "$READER_ADDR" --modality 1 --jurisdiction "$JURISDICTION" || true)
+if [ "$eligible" != "true" ]; then
   echo "Verifying the reader for $JURISDICTION and marking them available"
   expiry=$(($(date +%s) + 365 * 24 * 3600))
   invoke --id "$REGISTRY_ID" --source-account "$ADMIN_IDENTITY" -- verify_reader \

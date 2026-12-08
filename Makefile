@@ -1,4 +1,4 @@
-.PHONY: build test budget fmt fmt-check lint check clean deploy-testnet
+.PHONY: build test budget e2e-local fmt fmt-check lint check clean deploy-testnet
 
 build:
 	stellar contract build
@@ -9,6 +9,10 @@ test:
 # Resource budgets, measured against the release WASM
 budget: build
 	cargo test -p scanbridge-cases budget -- --ignored --nocapture
+
+# A full case on a local network, see scripts/e2e-local.sh
+e2e-local: build
+	./scripts/e2e-local.sh
 
 fmt:
 	cargo fmt --all
