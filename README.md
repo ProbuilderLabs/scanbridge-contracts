@@ -46,6 +46,13 @@ treasury are a single deployer key; mainnet will use a multisig.
 
 Contract IDs are always read from [`deployments/`](deployments), never copied by hand.
 
+To try a full case on testnet, `ADMIN_IDENTITY=<deployer identity>
+./scripts/seed-testnet.sh` creates a facility, a reader and a router agent as
+stellar CLI identities, grants the router and verifier roles, registers and
+verifies both accounts, and adds the USDC trustlines the payout needs. It can
+be run again safely. The facility then needs testnet USDC, for example from
+[Circle's faucet](https://faucet.circle.com).
+
 ## Quick start
 
 Requirements: Rust (the version in `rust-toolchain.toml` installs itself through
