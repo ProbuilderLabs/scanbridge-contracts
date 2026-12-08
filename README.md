@@ -14,7 +14,7 @@ the moment the report is accepted.
 | Repo                                                                           | What it holds                                         |
 | ------------------------------------------------------------------------------ | ----------------------------------------------------- |
 | **scanbridge-contracts** (this repo)                                           | Registry and case escrow contracts (Rust, Soroban)    |
-| [scanbridge-backend](https://github.com/ProbuilderLabs/scanbridge-backend)     | API, indexer, keeper and router agents                |
+| [scanbridge-backend](https://github.com/ProbuilderLabs/scanbridge-backend)     | API, indexer and the agents that run the network      |
 | [scanbridge-frontend](https://github.com/ProbuilderLabs/scanbridge-frontend)   | Facility portal, reader workstation, public site      |
 
 ## Contents
@@ -246,13 +246,13 @@ is not published to npm yet.
 
 ## Roadmap
 
-| Milestone | Scope                                                                    | Status                         |
-| --------- | ------------------------------------------------------------------------ | ------------------------------ |
-| 1         | Registry, full case lifecycle with disputes, property tests, testnet     | Done                           |
-| 2         | Thin end to end slice with the backend and frontend, X-ray only          | Contracts done, app in progress |
-| 3         | Facility smart accounts with an agent budget, `case_guard` policy        | Next                           |
-| 4         | Blind second reads; open issues for a dispute bond and per modality minimum prices | Planned              |
-| Later     | External audit, multisig admin behind a timelock, mainnet                | Planned                        |
+| Milestone | Scope                                                                              | Status                          |
+| --------- | ---------------------------------------------------------------------------------- | ------------------------------- |
+| 1         | Registry, full case lifecycle with disputes, property tests, testnet               | Done                            |
+| 2         | Thin end to end slice with the backend and frontend, X-ray only                    | Contracts done, app in progress |
+| 3         | Facility smart accounts with an agent budget, `case_guard` policy                  | Next                            |
+| 4         | Blind second reads; open issues for a dispute bond and per modality minimum prices | Planned                         |
+| Later     | External audit, multisig admin behind a timelock, mainnet                          | Planned                         |
 
 ## Contributing
 
