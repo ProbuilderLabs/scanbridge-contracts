@@ -38,7 +38,7 @@ flowchart TB
 
 - Scans, reports, patient identifiers, license documents. Only hashes of them.
 
-## Case lifecycle (milestone 1)
+## Case lifecycle
 
 ```mermaid
 stateDiagram-v2

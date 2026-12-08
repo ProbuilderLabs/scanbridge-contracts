@@ -14,8 +14,10 @@ who read what.
 
 ## Status
 
-Milestone 0: workspace, CI, admin, pause and upgrade plumbing for both
-contracts. The case lifecycle and specialist registry land in milestone 1.
+Milestone 1: the registry (readers, facilities, eligibility, reputation) and
+the full case lifecycle (escrow, shortlists, claims, reports, payouts, expiry,
+disputes) are built and tested, including a property test on the escrow
+balance. Testnet deployment is next.
 
 ## Contracts
 
