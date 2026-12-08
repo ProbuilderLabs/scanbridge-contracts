@@ -7,7 +7,10 @@ use stellar_contract_utils::{
 
 use crate::{
     admin::require_admin,
-    storage::{read_config, validate_fee, write_config, Config},
+    storage::{
+        read_config, validate_config, validate_fee, validate_price, validate_window, write_config,
+        Config,
+    },
 };
 
 #[contract]
@@ -15,25 +18,10 @@ pub struct Cases;
 
 #[contractimpl]
 impl Cases {
-    pub fn __constructor(
-        e: &Env,
-        admin: Address,
-        registry: Address,
-        token: Address,
-        treasury: Address,
-        fee_bps: u32,
-    ) {
-        validate_fee(e, fee_bps);
+    pub fn __constructor(e: &Env, admin: Address, config: Config) {
+        validate_config(e, &config);
         set_admin(e, &admin);
-        write_config(
-            e,
-            &Config {
-                registry,
-                token,
-                treasury,
-                fee_bps,
-            },
-        );
+        write_config(e, &config);
     }
 
     pub fn config(e: &Env) -> Config {
@@ -52,6 +40,23 @@ impl Cases {
         require_admin(e, &caller);
         let mut config = read_config(e);
         config.treasury = treasury;
+        write_config(e, &config);
+    }
+
+    pub fn set_min_price(e: &Env, caller: Address, min_price: i128) {
+        require_admin(e, &caller);
+        validate_price(e, min_price);
+        let mut config = read_config(e);
+        config.min_price = min_price;
+        write_config(e, &config);
+    }
+
+    /// Applies to reports submitted after the change.
+    pub fn set_review_window(e: &Env, caller: Address, seconds: u64) {
+        require_admin(e, &caller);
+        validate_window(e, seconds);
+        let mut config = read_config(e);
+        config.review_window = seconds;
         write_config(e, &config);
     }
 

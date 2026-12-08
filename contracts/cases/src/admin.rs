@@ -7,6 +7,8 @@ use stellar_access::access_control::get_admin;
 pub enum CasesError {
     Unauthorized = 1,
     InvalidFee = 2,
+    InvalidPrice = 3,
+    InvalidWindow = 4,
 }
 
 /// Requires `caller` to be the access control admin and to have signed.
