@@ -46,6 +46,29 @@ jobs:
       - name: Resource budgets
         run: cargo test -p scanbridge-cases budget -- --ignored --nocapture
 
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: js/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: js/.nvmrc
+
+      - name: Install TypeScript package tools
+        run: pnpm --dir js install --frozen-lockfile
+
+      - name: Generated clients are up to date
+        run: |
+          ./scripts/bindings.sh
+          if [ -n "$(git status --porcelain js/src)" ]; then
+            git status --short js/src
+            echo "Run ./scripts/bindings.sh and commit the result." >&2
+            exit 1
+          fi
+
+      - name: Build and test the TypeScript package
+        run: pnpm --dir js build && pnpm --dir js test
+
       - name: WASM sizes
         run: |
           echo "| Contract | Size (bytes) |" >> "$GITHUB_STEP_SUMMARY"
