@@ -28,6 +28,9 @@ jobs:
       - name: Install Stellar CLI
         uses: stellar/stellar-cli@v30.0.1
 
+      - name: Lint shell scripts
+        run: shellcheck scripts/*.sh
+
       - name: Format
         run: cargo fmt --all -- --check
 
