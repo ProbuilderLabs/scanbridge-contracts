@@ -1,6 +1,7 @@
 # ScanBridge contracts
 
 [![CI](https://github.com/ProbuilderLabs/scanbridge-contracts/actions/workflows/ci.yml/badge.svg)](https://github.com/ProbuilderLabs/scanbridge-contracts/actions/workflows/ci.yml)
+[![Live demo](https://img.shields.io/badge/demo-live-0F766E.svg)](https://scanbridge-frontend.vercel.app)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![Stellar testnet](https://img.shields.io/badge/Stellar-testnet-7D00FF.svg)](#deployments)
 [![soroban-sdk 28](https://img.shields.io/badge/soroban--sdk-28.0.0-orange.svg)](https://crates.io/crates/soroban-sdk)
@@ -10,6 +11,10 @@ Soroban smart contracts for **ScanBridge**: the specialist registry and the
 USDC escrow behind every case. A facility pays into escrow when it sends a
 scan, a verified specialist claims and reports it, and the contract pays them
 the moment the report is accepted.
+
+**Live demo:** [scanbridge-frontend.vercel.app](https://scanbridge-frontend.vercel.app)
+on Stellar testnet, backed by the API at
+[scanbridge-api.onrender.com](https://scanbridge-api.onrender.com/readyz).
 
 | Repo                                                                           | What it holds                                         |
 | ------------------------------------------------------------------------------ | ----------------------------------------------------- |
