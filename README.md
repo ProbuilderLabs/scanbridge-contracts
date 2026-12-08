@@ -63,6 +63,7 @@ rustup) and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 25.2 or
 make test     # unit tests
 make lint     # clippy, warnings are errors
 make build    # WASM into target/wasm32v1-none/release
+make budget   # CPU and memory per call, measured on the release WASM
 make check    # everything CI runs
 ```
 

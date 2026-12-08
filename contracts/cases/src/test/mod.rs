@@ -1,5 +1,6 @@
 extern crate std;
 
+mod budget;
 mod claim;
 mod config;
 mod dispute;

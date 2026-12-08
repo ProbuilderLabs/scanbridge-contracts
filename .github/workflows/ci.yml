@@ -43,6 +43,9 @@ jobs:
       - name: Build WASM
         run: stellar contract build
 
+      - name: Resource budgets
+        run: cargo test -p scanbridge-cases budget -- --ignored --nocapture
+
       - name: WASM sizes
         run: |
           echo "| Contract | Size (bytes) |" >> "$GITHUB_STEP_SUMMARY"
