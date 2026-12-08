@@ -38,7 +38,11 @@ See [docs/CONTRACTS.md](docs/CONTRACTS.md) for every function and error, and
 
 | Network | registry | cases |
 |---|---|---|
-| testnet | not deployed yet | not deployed yet |
+| testnet | [`CBGYJ4IZ...SEB5VXSW`](https://stellar.expert/explorer/testnet/contract/CBGYJ4IZRCXSBH37LJGBG5SCCXYIUEZ2DSOG3YYSZNLOZIGSSEB5VXSW) | [`CCGMK2WT...JFBU5DSE`](https://stellar.expert/explorer/testnet/contract/CCGMK2WTKCU5NJB4X4UU6XI2KYLOTNDJCPKIXPDJV6GEQGOJJFBU5DSE) |
+
+Full addresses, the token and the commit they were built from are in
+[deployments/testnet.json](deployments/testnet.json). On testnet the admin and
+treasury are a single deployer key; mainnet will use a multisig.
 
 Contract IDs are always read from [`deployments/`](deployments), never copied by hand.
 

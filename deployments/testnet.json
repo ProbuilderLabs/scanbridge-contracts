@@ -1,10 +1,10 @@
 {
   "network": "testnet",
-  "deployedAt": null,
-  "commit": null,
+  "deployedAt": "2026-12-08T00:54:11Z",
+  "commit": "77bfe6cb6eacb85ace113ac5e34ca749495a1ebc",
   "contracts": {
-    "registry": null,
-    "cases": null
+    "registry": "CBGYJ4IZRCXSBH37LJGBG5SCCXYIUEZ2DSOG3YYSZNLOZIGSSEB5VXSW",
+    "cases": "CCGMK2WTKCU5NJB4X4UU6XI2KYLOTNDJCPKIXPDJV6GEQGOJJFBU5DSE"
   },
   "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
 }
