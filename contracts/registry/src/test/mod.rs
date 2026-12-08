@@ -1,6 +1,7 @@
 extern crate std;
 
 mod admin;
+mod events;
 mod facilities;
 mod readers;
 mod reputation;

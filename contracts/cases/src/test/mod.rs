@@ -3,6 +3,7 @@ extern crate std;
 mod claim;
 mod config;
 mod dispute;
+mod events;
 mod expiry;
 mod invariants;
 mod open;
