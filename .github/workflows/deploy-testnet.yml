@@ -24,7 +24,7 @@ jobs:
           STELLAR_ACCOUNT: ${{ secrets.DEPLOYER_SECRET }}
           ADMIN: ${{ secrets.ADMIN_ADDRESS }}
         run: ./scripts/deploy.sh testnet
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: deployments-testnet
           path: deployments/testnet.json
