@@ -65,6 +65,21 @@ pub enum CaseStatus {
     Split,
 }
 
+/// What happened to a reader on a case, reported by the cases contract to
+/// the registry so reputation lives in one place.
+#[contracttype]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Outcome {
+    /// Report accepted, or the review window passed without a dispute.
+    Completed,
+    /// Claimed the case but did not report before the deadline.
+    ClaimExpired,
+    /// Lost a dispute (full refund to the facility).
+    DisputeLost,
+    /// Won a dispute or got a split.
+    DisputeWon,
+}
+
 impl CaseStatus {
     pub fn is_terminal(&self) -> bool {
         matches!(self, Self::Paid | Self::Refunded | Self::Split)

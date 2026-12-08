@@ -1,4 +1,4 @@
-use scanbridge_shared::modality;
+use scanbridge_shared::{modality, Outcome};
 use soroban_sdk::{
     contract, contractimpl, panic_with_error, Address, BytesN, Env, String, Symbol, Vec,
 };
@@ -12,12 +12,13 @@ use stellar_macros::{only_role, when_not_paused};
 use crate::{
     admin::{require_admin, require_verifier_or_admin, RegistryError},
     events::{
-        FacilityRegistered, FacilitySuspended, FacilityVerified, ReaderAvailabilityChanged,
-        ReaderKeyRotated, ReaderRegistered, ReaderSuspended, ReaderVerified,
+        FacilityRegistered, FacilitySuspended, FacilityVerified, OutcomeRecorded,
+        ReaderAvailabilityChanged, ReaderKeyRotated, ReaderRegistered, ReaderSuspended,
+        ReaderVerified,
     },
     storage::{
-        extend_instance, read_facility, read_reader, write_facility, write_reader, Facility,
-        Reader, Status, MAX_JURISDICTIONS,
+        extend_instance, read_facility, read_reader, read_stats, write_facility, write_reader,
+        write_stats, Facility, Reader, ReaderStats, Status, MAX_JURISDICTIONS,
     },
 };
 
@@ -220,6 +221,28 @@ impl Registry {
     /// Whether `facility` may open cases right now.
     pub fn is_facility(e: &Env, facility: Address) -> bool {
         read_facility(e, &facility).is_some_and(|f| f.status == Status::Active)
+    }
+
+    // ---- reputation ----------------------------------------------------
+
+    /// Called by the cases contract when a case settles. Not gated by pause:
+    /// cases must always be able to settle.
+    #[only_role(caller, "cases")]
+    pub fn record_outcome(e: &Env, caller: Address, reader: Address, outcome: Outcome) {
+        existing_reader(e, &reader);
+        let mut stats = read_stats(e, &reader);
+        match outcome {
+            Outcome::Completed => stats.completed += 1,
+            Outcome::ClaimExpired => stats.claim_expired += 1,
+            Outcome::DisputeLost => stats.disputes_lost += 1,
+            Outcome::DisputeWon => stats.disputes_won += 1,
+        }
+        write_stats(e, &reader, &stats);
+        OutcomeRecorded { reader, outcome }.publish(e);
+    }
+
+    pub fn reader_stats(e: &Env, reader: Address) -> ReaderStats {
+        read_stats(e, &reader)
     }
 }
 

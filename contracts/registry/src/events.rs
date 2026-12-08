@@ -1,3 +1,4 @@
+use scanbridge_shared::Outcome;
 use soroban_sdk::{contractevent, Address, Symbol};
 
 #[contractevent]
@@ -64,4 +65,12 @@ pub struct FacilitySuspended {
     pub facility: Address,
     pub by: Address,
     pub reason: Symbol,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct OutcomeRecorded {
+    #[topic]
+    pub reader: Address,
+    pub outcome: Outcome,
 }

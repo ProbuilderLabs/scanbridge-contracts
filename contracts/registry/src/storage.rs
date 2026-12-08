@@ -51,10 +51,22 @@ pub struct Facility {
     pub registered_at: u64,
 }
 
+/// Running tally of a reader's case outcomes. The router and the UI derive
+/// scores from it; the contract only counts.
+#[contracttype]
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct ReaderStats {
+    pub completed: u32,
+    pub claim_expired: u32,
+    pub disputes_lost: u32,
+    pub disputes_won: u32,
+}
+
 #[contracttype]
 pub enum DataKey {
     Reader(Address),
     Facility(Address),
+    Stats(Address),
 }
 
 pub fn read_reader(e: &Env, reader: &Address) -> Option<Reader> {
@@ -90,6 +102,27 @@ pub fn read_facility(e: &Env, facility: &Address) -> Option<Facility> {
 pub fn write_facility(e: &Env, address: &Address, facility: &Facility) {
     let key = DataKey::Facility(address.clone());
     e.storage().persistent().set(&key, facility);
+    e.storage()
+        .persistent()
+        .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+}
+
+pub fn read_stats(e: &Env, reader: &Address) -> ReaderStats {
+    let key = DataKey::Stats(reader.clone());
+    match e.storage().persistent().get(&key) {
+        Some(stats) => {
+            e.storage()
+                .persistent()
+                .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+            stats
+        }
+        None => ReaderStats::default(),
+    }
+}
+
+pub fn write_stats(e: &Env, reader: &Address, stats: &ReaderStats) {
+    let key = DataKey::Stats(reader.clone());
+    e.storage().persistent().set(&key, stats);
     e.storage()
         .persistent()
         .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);

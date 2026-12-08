@@ -3,6 +3,7 @@ extern crate std;
 mod admin;
 mod facilities;
 mod readers;
+mod reputation;
 mod verification;
 
 use scanbridge_shared::{modality, role};
