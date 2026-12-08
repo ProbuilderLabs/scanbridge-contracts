@@ -9,6 +9,10 @@ pub enum CasesError {
     InvalidFee = 2,
     InvalidPrice = 3,
     InvalidWindow = 4,
+    NotFacility = 5,
+    InvalidModality = 6,
+    CaseNotFound = 7,
+    WrongStatus = 8,
 }
 
 /// Requires `caller` to be the access control admin and to have signed.

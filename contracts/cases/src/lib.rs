@@ -3,11 +3,13 @@
 
 mod admin;
 mod contract;
+mod events;
+mod registry;
 mod storage;
 
 pub use admin::CasesError;
 pub use contract::{Cases, CasesClient};
-pub use storage::Config;
+pub use storage::{Case, Config};
 
 #[cfg(test)]
 mod test;

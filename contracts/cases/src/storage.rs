@@ -1,4 +1,5 @@
-use soroban_sdk::{contracttype, panic_with_error, Address, Env};
+use scanbridge_shared::{CaseStatus, Urgency};
+use soroban_sdk::{contracttype, panic_with_error, Address, BytesN, Env, Symbol};
 
 use crate::admin::CasesError;
 
@@ -31,9 +32,45 @@ pub struct Config {
     pub review_window: u64,
 }
 
+pub const DAY_IN_LEDGERS: u32 = 17_280;
+pub const TTL_THRESHOLD: u32 = 30 * DAY_IN_LEDGERS;
+pub const TTL_EXTEND_TO: u32 = 60 * DAY_IN_LEDGERS;
+
+/// One study sent for a specialist read. The study itself stays off chain,
+/// encrypted; the chain holds hashes, money and deadlines.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Case {
+    /// Opens the case and pays for it.
+    pub facility: Address,
+    /// Single modality flag from `scanbridge_shared::modality`.
+    pub modality: u32,
+    /// Where the reader must be licensed, for example `NG`.
+    pub jurisdiction: Symbol,
+    pub urgency: Urgency,
+    /// Escrowed amount in token units.
+    pub price: i128,
+    /// Fee in force when the case was opened, so later fee changes never
+    /// touch money already in escrow.
+    pub fee_bps: u32,
+    /// Hash of the encrypted study manifest.
+    pub study_hash: BytesN<32>,
+    /// Seconds a reader has to report once they claim.
+    pub report_window: u64,
+    pub status: CaseStatus,
+    pub reader: Option<Address>,
+    pub report_hash: Option<BytesN<32>>,
+    /// Meaning follows the status: claim by (Open), report by (Claimed),
+    /// review ends (Reported). Zero once disputed or settled.
+    pub deadline: u64,
+    pub opened_at: u64,
+}
+
 #[contracttype]
 enum DataKey {
     Config,
+    NextId,
+    Case(u64),
 }
 
 pub fn validate_fee(e: &Env, fee_bps: u32) {
@@ -69,4 +106,40 @@ pub fn read_config(e: &Env) -> Config {
 
 pub fn write_config(e: &Env, config: &Config) {
     e.storage().instance().set(&DataKey::Config, config);
+}
+
+pub fn next_case_id(e: &Env) -> u64 {
+    let id: u64 = e.storage().instance().get(&DataKey::NextId).unwrap_or(1);
+    e.storage().instance().set(&DataKey::NextId, &(id + 1));
+    id
+}
+
+pub fn case_count(e: &Env) -> u64 {
+    let next: u64 = e.storage().instance().get(&DataKey::NextId).unwrap_or(1);
+    next - 1
+}
+
+pub fn read_case(e: &Env, id: u64) -> Option<Case> {
+    let key = DataKey::Case(id);
+    let value = e.storage().persistent().get(&key);
+    if value.is_some() {
+        e.storage()
+            .persistent()
+            .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+    }
+    value
+}
+
+pub fn write_case(e: &Env, id: u64, case: &Case) {
+    let key = DataKey::Case(id);
+    e.storage().persistent().set(&key, case);
+    e.storage()
+        .persistent()
+        .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+}
+
+pub fn extend_instance(e: &Env) {
+    e.storage()
+        .instance()
+        .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
 }
