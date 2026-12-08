@@ -8,7 +8,7 @@ mod storage;
 
 pub use admin::RegistryError;
 pub use contract::{Registry, RegistryClient};
-pub use storage::{Reader, Status};
+pub use storage::{Facility, Reader, Status};
 
 #[cfg(test)]
 mod test;

@@ -1,6 +1,7 @@
 extern crate std;
 
 mod admin;
+mod facilities;
 mod readers;
 mod verification;
 
@@ -43,6 +44,16 @@ impl Setup {
         self.client
             .grant_role(&verifier, &role::VERIFIER, &self.admin);
         verifier
+    }
+
+    /// Registers and verifies a facility in NG and returns its address.
+    pub fn active_facility(&self) -> Address {
+        let facility = Address::generate(&self.e);
+        self.client
+            .register_facility(&facility, &bytes(&self.e, 4), &symbol_short!("NG"));
+        let verifier = self.new_verifier();
+        self.client.verify_facility(&verifier, &facility);
+        facility
     }
 
     /// Registers, verifies (X-ray and ECG in NG, valid for a year) and

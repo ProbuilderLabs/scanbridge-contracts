@@ -39,9 +39,22 @@ pub struct Reader {
     pub registered_at: u64,
 }
 
+/// A hospital, diagnostic center or clinic that opens cases.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Facility {
+    /// Hash of the offchain profile (name, address, registration number).
+    pub profile_hash: BytesN<32>,
+    /// Country code, for example `NG`. Cases default to this jurisdiction.
+    pub country: Symbol,
+    pub status: Status,
+    pub registered_at: u64,
+}
+
 #[contracttype]
 pub enum DataKey {
     Reader(Address),
+    Facility(Address),
 }
 
 pub fn read_reader(e: &Env, reader: &Address) -> Option<Reader> {
@@ -58,6 +71,25 @@ pub fn read_reader(e: &Env, reader: &Address) -> Option<Reader> {
 pub fn write_reader(e: &Env, address: &Address, reader: &Reader) {
     let key = DataKey::Reader(address.clone());
     e.storage().persistent().set(&key, reader);
+    e.storage()
+        .persistent()
+        .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+}
+
+pub fn read_facility(e: &Env, facility: &Address) -> Option<Facility> {
+    let key = DataKey::Facility(facility.clone());
+    let value = e.storage().persistent().get(&key);
+    if value.is_some() {
+        e.storage()
+            .persistent()
+            .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+    }
+    value
+}
+
+pub fn write_facility(e: &Env, address: &Address, facility: &Facility) {
+    let key = DataKey::Facility(address.clone());
+    e.storage().persistent().set(&key, facility);
     e.storage()
         .persistent()
         .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);

@@ -40,3 +40,28 @@ pub struct ReaderSuspended {
     pub by: Address,
     pub reason: Symbol,
 }
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FacilityRegistered {
+    #[topic]
+    pub facility: Address,
+    pub country: Symbol,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FacilityVerified {
+    #[topic]
+    pub facility: Address,
+    pub verifier: Address,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FacilitySuspended {
+    #[topic]
+    pub facility: Address,
+    pub by: Address,
+    pub reason: Symbol,
+}

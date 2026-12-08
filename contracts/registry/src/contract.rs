@@ -12,10 +12,13 @@ use stellar_macros::{only_role, when_not_paused};
 use crate::{
     admin::{require_admin, require_verifier_or_admin, RegistryError},
     events::{
-        ReaderAvailabilityChanged, ReaderKeyRotated, ReaderRegistered, ReaderSuspended,
-        ReaderVerified,
+        FacilityRegistered, FacilitySuspended, FacilityVerified, ReaderAvailabilityChanged,
+        ReaderKeyRotated, ReaderRegistered, ReaderSuspended, ReaderVerified,
     },
-    storage::{extend_instance, read_reader, write_reader, Reader, Status, MAX_JURISDICTIONS},
+    storage::{
+        extend_instance, read_facility, read_reader, write_facility, write_reader, Facility,
+        Reader, Status, MAX_JURISDICTIONS,
+    },
 };
 
 #[contract]
@@ -23,6 +26,10 @@ pub struct Registry;
 
 fn existing_reader(e: &Env, reader: &Address) -> Reader {
     read_reader(e, reader).unwrap_or_else(|| panic_with_error!(e, RegistryError::NotRegistered))
+}
+
+fn existing_facility(e: &Env, facility: &Address) -> Facility {
+    read_facility(e, facility).unwrap_or_else(|| panic_with_error!(e, RegistryError::NotRegistered))
 }
 
 #[contractimpl]
@@ -155,6 +162,64 @@ impl Registry {
             && modality::is_single(modality)
             && record.modalities & modality != 0
             && record.jurisdictions.contains(&jurisdiction)
+    }
+
+    // ---- facilities ----------------------------------------------------
+
+    /// A facility signs up, usually from its smart account. It stays
+    /// `Pending` until a verifier confirms it is a real, licensed facility.
+    #[when_not_paused]
+    pub fn register_facility(
+        e: &Env,
+        facility: Address,
+        profile_hash: BytesN<32>,
+        country: Symbol,
+    ) {
+        facility.require_auth();
+        if read_facility(e, &facility).is_some() {
+            panic_with_error!(e, RegistryError::AlreadyRegistered);
+        }
+        let record = Facility {
+            profile_hash,
+            country: country.clone(),
+            status: Status::Pending,
+            registered_at: e.ledger().timestamp(),
+        };
+        write_facility(e, &facility, &record);
+        extend_instance(e);
+        FacilityRegistered { facility, country }.publish(e);
+    }
+
+    #[when_not_paused]
+    #[only_role(verifier, "verifier")]
+    pub fn verify_facility(e: &Env, verifier: Address, facility: Address) {
+        let mut record = existing_facility(e, &facility);
+        record.status = Status::Active;
+        write_facility(e, &facility, &record);
+        FacilityVerified { facility, verifier }.publish(e);
+    }
+
+    /// Stops a facility from opening new cases. Existing cases still settle.
+    pub fn suspend_facility(e: &Env, caller: Address, facility: Address, reason: Symbol) {
+        require_verifier_or_admin(e, &caller);
+        let mut record = existing_facility(e, &facility);
+        record.status = Status::Suspended;
+        write_facility(e, &facility, &record);
+        FacilitySuspended {
+            facility,
+            by: caller,
+            reason,
+        }
+        .publish(e);
+    }
+
+    pub fn get_facility(e: &Env, facility: Address) -> Option<Facility> {
+        read_facility(e, &facility)
+    }
+
+    /// Whether `facility` may open cases right now.
+    pub fn is_facility(e: &Env, facility: Address) -> bool {
+        read_facility(e, &facility).is_some_and(|f| f.status == Status::Active)
     }
 }
 
