@@ -1,0 +1,30 @@
+name: Deploy to testnet
+
+# Manual for now. Needs repository secrets:
+#   DEPLOYER_SECRET  secret key of a funded testnet account
+#   ADMIN_ADDRESS    address that will administer the contracts
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          cache: false
+      - uses: stellar/stellar-cli@v30.0.1
+      - run: stellar contract build
+      - name: Deploy
+        env:
+          STELLAR_ACCOUNT: ${{ secrets.DEPLOYER_SECRET }}
+          ADMIN: ${{ secrets.ADMIN_ADDRESS }}
+        run: ./scripts/deploy.sh testnet
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deployments-testnet
+          path: deployments/testnet.json

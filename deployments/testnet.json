@@ -1,0 +1,10 @@
+{
+  "network": "testnet",
+  "deployedAt": null,
+  "commit": null,
+  "contracts": {
+    "registry": null,
+    "cases": null
+  },
+  "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+}

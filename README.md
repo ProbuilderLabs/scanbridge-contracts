@@ -1,0 +1,70 @@
+# ScanBridge contracts
+
+Soroban smart contracts for **ScanBridge**, an open network that gets medical
+scans and tracings (X-ray, ECG, then ultrasound, echo, CT, MRI) read by verified
+specialists anywhere in the world. Agents handle intake, matching and follow up;
+Stellar handles escrow, instant cross border payouts and the public record of
+who read what.
+
+| Repo | What it holds |
+|---|---|
+| **scanbridge-contracts** (this repo) | Registry and case escrow contracts (Rust, Soroban) |
+| [scanbridge-backend](https://github.com/ProbuilderLabs/scanbridge-backend) | API, agents, indexer |
+| [scanbridge-frontend](https://github.com/ProbuilderLabs/scanbridge-frontend) | Facility portal, reader workstation, public site |
+
+## Status
+
+Milestone 0: workspace, CI, admin, pause and upgrade plumbing for both
+contracts. The case lifecycle and specialist registry land in milestone 1.
+
+## Contracts
+
+- **registry**: verified specialists (modalities, license jurisdictions, expiry),
+  verified facilities, and each specialist's track record.
+- **cases**: a case is opened and funded in USDC, claimed by an eligible
+  specialist, reported, then paid out or refunded. Every deadline function is
+  public, so funds can never be trapped even if the platform goes offline.
+- **shared**: modality flags, roles, urgency and status types used by both.
+
+Admin, roles, pausing and upgrades use the audited
+[OpenZeppelin Stellar Contracts](https://github.com/OpenZeppelin/stellar-contracts) 0.8.
+
+See [docs/CONTRACTS.md](docs/CONTRACTS.md) for every function and error, and
+[ARCHITECTURE.md](ARCHITECTURE.md) for how the pieces fit.
+
+## Deployments
+
+| Network | registry | cases |
+|---|---|---|
+| testnet | not deployed yet | not deployed yet |
+
+Contract IDs are always read from [`deployments/`](deployments), never copied by hand.
+
+## Quick start
+
+Requirements: Rust (the version in `rust-toolchain.toml` installs itself through
+rustup) and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 25.2 or newer.
+
+```bash
+make test     # unit tests
+make lint     # clippy, warnings are errors
+make build    # WASM into target/wasm32v1-none/release
+make check    # everything CI runs
+```
+
+## Versions
+
+| Tool | Version |
+|---|---|
+| soroban-sdk | 28.0.0 (pinned to match OpenZeppelin 0.8; move to 30 with OpenZeppelin 0.9) |
+| OpenZeppelin Stellar Contracts | 0.8.0 |
+| Network | Stellar Protocol 30 |
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md). Issues labelled for Drips Wave have
+clear acceptance criteria and a complexity tier.
+
+## License
+
+[Apache 2.0](LICENSE)
