@@ -16,7 +16,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Rust toolchain from rust-toolchain.toml
         uses: actions-rust-lang/setup-rust-toolchain@v1
@@ -60,7 +60,7 @@ jobs:
       # Pinned by digest so a new quickstart release cannot change CI on its own.
       QUICKSTART: stellar/quickstart:latest@sha256:fcf2846f875e21226f3913dd0ef8baf8ab9db89047dc2c65b971837f4423e201
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Start a local network
         run: docker run -d --name stellar -p 8000:8000 "$QUICKSTART" --local
