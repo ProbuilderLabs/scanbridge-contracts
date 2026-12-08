@@ -22,3 +22,4 @@ scanbridge-shared = { workspace = true }
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
 scanbridge-registry = { path = "../registry" }
+proptest = { workspace = true }

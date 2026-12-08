@@ -4,6 +4,7 @@ mod claim;
 mod config;
 mod dispute;
 mod expiry;
+mod invariants;
 mod open;
 mod report;
 
