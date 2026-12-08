@@ -17,7 +17,8 @@ who read what.
 Milestone 1: the registry (readers, facilities, eligibility, reputation) and
 the full case lifecycle (escrow, shortlists, claims, reports, payouts, expiry,
 disputes) are built and tested, including a property test on the escrow
-balance. Testnet deployment is next.
+balance. Both contracts are deployed on testnet, and a full case has run
+through them end to end with the backend's agents and indexer.
 
 ## Contracts
 
