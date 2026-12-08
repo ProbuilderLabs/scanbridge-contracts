@@ -3,6 +3,7 @@ extern crate std;
 mod claim;
 mod config;
 mod open;
+mod report;
 
 use scanbridge_registry::RegistryClient;
 use scanbridge_shared::{modality, role, Urgency};
@@ -66,6 +67,7 @@ pub struct World {
     pub token: TokenClient<'static>,
     pub admin: Address,
     pub verifier: Address,
+    pub treasury: Address,
     pub facility: Address,
 }
 
@@ -107,6 +109,7 @@ pub fn world() -> World {
         token,
         admin,
         verifier,
+        treasury,
         facility,
     }
 }
@@ -144,6 +147,13 @@ impl World {
         let id = self.open();
         let reader = self.new_reader();
         self.client.claim(&reader, &id);
+        (id, reader)
+    }
+
+    /// Opens, claims and reports a case.
+    pub fn reported(&self) -> (u64, Address) {
+        let (id, reader) = self.claimed();
+        self.client.submit_report(&id, &hash(&self.e, 8));
         (id, reader)
     }
 

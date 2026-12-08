@@ -1,5 +1,5 @@
 use scanbridge_shared::Urgency;
-use soroban_sdk::{contractevent, Address, Symbol, Vec};
+use soroban_sdk::{contractevent, Address, BytesN, Symbol, Vec};
 
 #[contractevent]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -40,4 +40,26 @@ pub struct CaseClaimed {
     #[topic]
     pub reader: Address,
     pub report_by: u64,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ReportSubmitted {
+    #[topic]
+    pub case_id: u64,
+    #[topic]
+    pub reader: Address,
+    pub report_hash: BytesN<32>,
+    pub review_until: u64,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct CasePaid {
+    #[topic]
+    pub case_id: u64,
+    #[topic]
+    pub reader: Address,
+    pub reader_amount: i128,
+    pub fee: i128,
 }

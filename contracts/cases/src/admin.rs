@@ -18,6 +18,7 @@ pub enum CasesError {
     NotOffered = 11,
     ConflictOfInterest = 12,
     InvalidOffer = 13,
+    DeadlineNotReached = 14,
 }
 
 /// Requires `caller` to be the access control admin and to have signed.

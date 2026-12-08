@@ -1,4 +1,4 @@
-use scanbridge_shared::{modality, CaseStatus, Urgency};
+use scanbridge_shared::{modality, CaseStatus, Outcome, Urgency, BPS_DENOMINATOR};
 use soroban_sdk::{
     contract, contractimpl, panic_with_error, token, Address, BytesN, Env, String, Symbol, Vec,
 };
@@ -11,7 +11,7 @@ use stellar_macros::{only_role, when_not_paused};
 
 use crate::{
     admin::{require_admin, CasesError},
-    events::{CaseCancelled, CaseClaimed, CaseOffered, CaseOpened},
+    events::{CaseCancelled, CaseClaimed, CaseOffered, CaseOpened, CasePaid, ReportSubmitted},
     registry::RegistryClient,
     storage::{
         case_count, extend_instance, next_case_id, read_case, read_config, read_offer,
@@ -37,6 +37,51 @@ fn require_not_past(e: &Env, deadline: u64) {
     if e.ledger().timestamp() > deadline {
         panic_with_error!(e, CasesError::DeadlinePassed);
     }
+}
+
+fn require_past(e: &Env, deadline: u64) {
+    if e.ledger().timestamp() <= deadline {
+        panic_with_error!(e, CasesError::DeadlineNotReached);
+    }
+}
+
+/// The reader on a case that has one. Only called past `Claimed`.
+fn case_reader(case: &Case) -> Address {
+    case.reader.clone().expect("claimed cases have a reader")
+}
+
+/// Platform fee on `amount` at the rate frozen on the case.
+fn fee_on(amount: i128, fee_bps: u32) -> i128 {
+    amount * fee_bps as i128 / BPS_DENOMINATOR as i128
+}
+
+fn record(e: &Env, registry: &Address, reader: &Address, outcome: Outcome) {
+    RegistryClient::new(e, registry).record_outcome(
+        &e.current_contract_address(),
+        reader,
+        &outcome,
+    );
+}
+
+/// Pays the reader in full (less the fee) and closes the case.
+fn settle_paid(e: &Env, case_id: u64, mut case: Case) {
+    let config = read_config(e);
+    let reader = case_reader(&case);
+    let fee = fee_on(case.price, case.fee_bps);
+    let reader_amount = case.price - fee;
+    pay(e, &config.token, &config.treasury, fee);
+    pay(e, &config.token, &reader, reader_amount);
+    case.status = CaseStatus::Paid;
+    case.deadline = 0;
+    write_case(e, case_id, &case);
+    record(e, &config.registry, &reader, Outcome::Completed);
+    CasePaid {
+        case_id,
+        reader,
+        reader_amount,
+        fee,
+    }
+    .publish(e);
 }
 
 fn pay(e: &Env, token: &Address, to: &Address, amount: i128) {
@@ -244,6 +289,48 @@ impl Cases {
             report_by: case.deadline,
         }
         .publish(e);
+    }
+
+    /// The reader hands in the signed report (stored off chain, encrypted to
+    /// the facility). The facility then has the review window to accept or
+    /// dispute.
+    pub fn submit_report(e: &Env, case_id: u64, report_hash: BytesN<32>) {
+        let mut case = existing_case(e, case_id);
+        require_status(e, &case, CaseStatus::Claimed);
+        let reader = case_reader(&case);
+        reader.require_auth();
+        require_not_past(e, case.deadline);
+
+        let review_until = e.ledger().timestamp() + read_config(e).review_window;
+        case.status = CaseStatus::Reported;
+        case.report_hash = Some(report_hash.clone());
+        case.deadline = review_until;
+        write_case(e, case_id, &case);
+        ReportSubmitted {
+            case_id,
+            reader,
+            report_hash,
+            review_until,
+        }
+        .publish(e);
+    }
+
+    /// The facility is happy with the report: pay the reader now.
+    pub fn accept(e: &Env, case_id: u64) {
+        let case = existing_case(e, case_id);
+        case.facility.require_auth();
+        require_status(e, &case, CaseStatus::Reported);
+        settle_paid(e, case_id, case);
+    }
+
+    /// Anyone can pay out a report the facility left unanswered past the
+    /// review window. The keeper agent does this so readers never chase
+    /// payment.
+    pub fn finalize(e: &Env, case_id: u64) {
+        let case = existing_case(e, case_id);
+        require_status(e, &case, CaseStatus::Reported);
+        require_past(e, case.deadline);
+        settle_paid(e, case_id, case);
     }
 
     pub fn get_offer(e: &Env, case_id: u64) -> Option<Offer> {
