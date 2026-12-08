@@ -63,3 +63,23 @@ pub struct CasePaid {
     pub reader_amount: i128,
     pub fee: i128,
 }
+
+/// Nobody claimed the case in time; the facility got its money back.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct CaseExpired {
+    #[topic]
+    pub case_id: u64,
+    pub refund: i128,
+}
+
+/// The reader missed the report deadline; the case is open again.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ClaimLapsed {
+    #[topic]
+    pub case_id: u64,
+    #[topic]
+    pub reader: Address,
+    pub claim_by: u64,
+}

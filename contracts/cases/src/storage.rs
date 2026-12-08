@@ -58,6 +58,8 @@ pub struct Case {
     pub fee_bps: u32,
     /// Hash of the encrypted study manifest.
     pub study_hash: BytesN<32>,
+    /// Seconds readers have to claim, used again if a claim lapses.
+    pub claim_window: u64,
     /// Seconds a reader has to report once they claim.
     pub report_window: u64,
     pub status: CaseStatus,

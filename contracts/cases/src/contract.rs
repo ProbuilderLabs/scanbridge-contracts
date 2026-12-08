@@ -11,7 +11,10 @@ use stellar_macros::{only_role, when_not_paused};
 
 use crate::{
     admin::{require_admin, CasesError},
-    events::{CaseCancelled, CaseClaimed, CaseOffered, CaseOpened, CasePaid, ReportSubmitted},
+    events::{
+        CaseCancelled, CaseClaimed, CaseExpired, CaseOffered, CaseOpened, CasePaid, ClaimLapsed,
+        ReportSubmitted,
+    },
     registry::RegistryClient,
     storage::{
         case_count, extend_instance, next_case_id, read_case, read_config, read_offer,
@@ -82,6 +85,16 @@ fn settle_paid(e: &Env, case_id: u64, mut case: Case) {
         fee,
     }
     .publish(e);
+}
+
+/// Returns the full price of an open case to the facility and closes it.
+fn refund_open(e: &Env, case_id: u64, case: &mut Case) {
+    let config = read_config(e);
+    pay(e, &config.token, &case.facility, case.price);
+    case.status = CaseStatus::Refunded;
+    case.deadline = 0;
+    write_case(e, case_id, case);
+    remove_offer(e, case_id);
 }
 
 fn pay(e: &Env, token: &Address, to: &Address, amount: i128) {
@@ -183,6 +196,7 @@ impl Cases {
             price,
             fee_bps: config.fee_bps,
             study_hash,
+            claim_window,
             report_window,
             status: CaseStatus::Open,
             reader: None,
@@ -211,11 +225,7 @@ impl Cases {
         let mut case = existing_case(e, case_id);
         case.facility.require_auth();
         require_status(e, &case, CaseStatus::Open);
-        let config = read_config(e);
-        pay(e, &config.token, &case.facility, case.price);
-        case.status = CaseStatus::Refunded;
-        case.deadline = 0;
-        write_case(e, case_id, &case);
+        refund_open(e, case_id, &mut case);
         CaseCancelled {
             case_id,
             refund: case.price,
@@ -331,6 +341,41 @@ impl Cases {
         require_status(e, &case, CaseStatus::Reported);
         require_past(e, case.deadline);
         settle_paid(e, case_id, case);
+    }
+
+    /// Anyone can refund a case nobody claimed before its claim deadline.
+    pub fn expire_open(e: &Env, case_id: u64) {
+        let mut case = existing_case(e, case_id);
+        require_status(e, &case, CaseStatus::Open);
+        require_past(e, case.deadline);
+        refund_open(e, case_id, &mut case);
+        CaseExpired {
+            case_id,
+            refund: case.price,
+        }
+        .publish(e);
+    }
+
+    /// Anyone can release a claim whose reader missed the report deadline.
+    /// The case goes back to `Open` with a fresh claim window (the facility
+    /// can still cancel it) and the lapse counts against the reader.
+    pub fn expire_claim(e: &Env, case_id: u64) {
+        let mut case = existing_case(e, case_id);
+        require_status(e, &case, CaseStatus::Claimed);
+        require_past(e, case.deadline);
+        let reader = case_reader(&case);
+
+        case.status = CaseStatus::Open;
+        case.reader = None;
+        case.deadline = e.ledger().timestamp() + case.claim_window;
+        write_case(e, case_id, &case);
+        record(e, &read_config(e).registry, &reader, Outcome::ClaimExpired);
+        ClaimLapsed {
+            case_id,
+            reader,
+            claim_by: case.deadline,
+        }
+        .publish(e);
     }
 
     pub fn get_offer(e: &Env, case_id: u64) -> Option<Offer> {

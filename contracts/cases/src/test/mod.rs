@@ -2,6 +2,7 @@ extern crate std;
 
 mod claim;
 mod config;
+mod expiry;
 mod open;
 mod report;
 
